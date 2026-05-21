@@ -970,8 +970,9 @@
       </div>
       <textarea id="exp-description" placeholder="Popis expedice..." rows="3" style="width:100%;padding:.6rem;border:1px solid var(--border);border-radius:8px;font-size:.85rem;margin-bottom:.75rem;resize:vertical;box-sizing:border-box"></textarea>
       <div style="display:flex;gap:.75rem;margin-bottom:1.5rem">
-        <button onclick="saveExpedition()" style="padding:.6rem 1.5rem;background:linear-gradient(135deg,#C9843A,#A6692E);color:#fff;border:none;border-radius:8px;cursor:pointer;font-weight:600">Přidat expedici</button>
+        <button id="exp-submit-btn" onclick="saveExpedition()" style="padding:.6rem 1.5rem;background:linear-gradient(135deg,#C9843A,#A6692E);color:#fff;border:none;border-radius:8px;cursor:pointer;font-weight:600">Přidat expedici</button>
         <button onclick="clearExpForm()" style="padding:.6rem 1rem;background:var(--bg);border:1px solid var(--border);border-radius:8px;cursor:pointer;color:var(--muted)">Vyčistit</button>
+        <button id="exp-cancel-btn" onclick="clearExpForm()" style="display:none;padding:.6rem 1rem;background:#fee2e2;border:1px solid #fca5a5;border-radius:8px;cursor:pointer;color:#b91c1c;font-weight:600">Zrušit editaci</button>
       </div>
       <div id="admin-exp-list"><div class="loading"><span class="spinner"></span></div></div>
     </div>
@@ -4036,6 +4037,8 @@ function clearExpForm() {
   var tripSel = document.getElementById('exp-trip-select');
   if (tripSel) tripSel.selectedIndex = 0;
   delete document.getElementById('exp-title').dataset.editId;
+  document.getElementById('exp-submit-btn').textContent = 'Přidat expedici';
+  document.getElementById('exp-cancel-btn').style.display = 'none';
 }
 
 async function loadAdminExpeditions() {
@@ -4079,6 +4082,8 @@ async function editExpedition(id) {
     document.getElementById('exp-nights').value = data.nights || '';
     document.getElementById('exp-price').value = data.price || '';
     document.getElementById('exp-description').value = data.description || '';
+    document.getElementById('exp-submit-btn').textContent = 'Uložit změny';
+    document.getElementById('exp-cancel-btn').style.display = '';
     window.scrollTo({ top: document.getElementById('exp-title').offsetTop - 100, behavior: 'smooth' });
   } catch(err) {
     alert('Chyba: ' + err.message);
