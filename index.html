@@ -3001,6 +3001,15 @@ async function initLandingPage() {
   if (!upcoming.length) {
     grid.innerHTML = '<p style="color:#8a9a9a;font-size:12px;grid-column:1/-1">Aktuálně nejsou žádné připravované cesty.</p>';
   } else {
+    // Seřadit podle data od (formát "30.5.–6.6.2026" → parsujeme první datum)
+    const parseDate = (dateStr) => {
+      if (!dateStr) return new Date('9999-01-01');
+      const match = dateStr.match(/(\d+)\.(\d+)\.(\d{4})/);
+      if (match) return new Date(match[3], match[2]-1, match[1]);
+      return new Date('9999-01-01');
+    };
+    upcoming.sort((a, b) => parseDate(a.date) - parseDate(b.date));
+
     upcoming.forEach(trip => {
       const dest = trip.normDest||'';
       const emoji = LP_EMOJIS[dest]||'✈️';
