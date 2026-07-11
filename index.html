@@ -977,6 +977,101 @@
       <div id="admin-exp-list"><div class="loading"><span class="spinner"></span></div></div>
     </div>
 
+    <!-- PŘIDAT OBSAH (CONTENT EDITOR) -->
+    <div class="add-place-card" style="margin-top:1.5rem">
+      <h3 style="font-size:.8rem;text-transform:uppercase;letter-spacing:.1em;color:#2e7d6e;margin-bottom:1rem">✍️ Přidat obsah do Inspirace</h3>
+
+      <!-- Název -->
+      <input type="text" id="ce-title" placeholder="Název článku / hlasování" style="width:100%;padding:.75rem;border:1px solid var(--border);border-radius:10px;font-size:1rem;margin-bottom:.75rem;box-sizing:border-box">
+
+      <!-- Body s formátovacím toolbarem -->
+      <div style="margin-bottom:.75rem">
+        <div id="ce-toolbar" style="display:flex;gap:4px;padding:6px 8px;background:#f5f9f8;border:1px solid var(--border);border-bottom:none;border-radius:10px 10px 0 0;flex-wrap:wrap">
+          <button type="button" onclick="ceFormat('bold')" style="padding:4px 10px;border:1px solid #d0e4e2;border-radius:6px;background:#fff;cursor:pointer;font-weight:700;font-size:14px;min-width:34px;min-height:34px" title="Tučně">B</button>
+          <button type="button" onclick="ceFormat('italic')" style="padding:4px 10px;border:1px solid #d0e4e2;border-radius:6px;background:#fff;cursor:pointer;font-style:italic;font-size:14px;min-width:34px;min-height:34px" title="Kurzíva">I</button>
+          <button type="button" onclick="ceFormat('heading')" style="padding:4px 10px;border:1px solid #d0e4e2;border-radius:6px;background:#fff;cursor:pointer;font-size:14px;font-weight:600;min-width:34px;min-height:34px" title="Nadpis">H</button>
+          <button type="button" onclick="ceFormat('paragraph')" style="padding:4px 10px;border:1px solid #d0e4e2;border-radius:6px;background:#fff;cursor:pointer;font-size:13px;min-width:34px;min-height:34px" title="Odstavec">¶</button>
+          <label style="padding:4px 10px;border:1px solid #d0e4e2;border-radius:6px;background:#fff;cursor:pointer;font-size:13px;min-width:34px;min-height:34px;display:flex;align-items:center;gap:4px" title="Vložit fotku">
+            📷 Fotka
+            <input type="file" id="ce-photo-input" accept="image/*" onchange="ceUploadPhoto(this)" style="display:none">
+          </label>
+        </div>
+        <textarea id="ce-body" placeholder="Text článku... (můžete použít HTML)" rows="8" style="width:100%;padding:.75rem;border:1px solid var(--border);border-top:none;border-radius:0 0 10px 10px;font-size:.95rem;resize:vertical;box-sizing:border-box;font-family:'DM Sans',sans-serif;line-height:1.6"></textarea>
+      </div>
+
+      <!-- Upload progress -->
+      <div id="ce-upload-status" style="display:none;padding:.5rem;margin-bottom:.75rem;background:#f0faf8;border-radius:8px;font-size:.85rem;color:#2e7d6e"></div>
+
+      <!-- Dotazník (sbalitelná sekce) -->
+      <details id="ce-poll-section" style="margin-bottom:.75rem;border:1px solid var(--border);border-radius:10px;overflow:hidden">
+        <summary style="padding:.75rem;background:#f5f9f8;cursor:pointer;font-size:.9rem;font-weight:600;color:#2e7d6e;user-select:none">🗳️ Přidat dotazník (volitelné)</summary>
+        <div style="padding:.75rem">
+          <input type="text" id="ce-poll-question" placeholder="Otázka dotazníku" style="width:100%;padding:.6rem;border:1px solid var(--border);border-radius:8px;font-size:.9rem;margin-bottom:.6rem;box-sizing:border-box">
+          <div id="ce-poll-options">
+            <div class="ce-poll-opt-row" style="display:flex;gap:.5rem;margin-bottom:.5rem;align-items:center">
+              <input type="text" placeholder="Možnost 1" style="flex:1;padding:.6rem;border:1px solid var(--border);border-radius:8px;font-size:.9rem">
+              <button type="button" onclick="ceRemovePollOpt(this)" style="padding:4px 8px;border:1px solid #fca5a5;border-radius:6px;background:#fee2e2;color:#b91c1c;cursor:pointer;font-size:14px;min-width:30px;min-height:30px">✕</button>
+            </div>
+            <div class="ce-poll-opt-row" style="display:flex;gap:.5rem;margin-bottom:.5rem;align-items:center">
+              <input type="text" placeholder="Možnost 2" style="flex:1;padding:.6rem;border:1px solid var(--border);border-radius:8px;font-size:.9rem">
+              <button type="button" onclick="ceRemovePollOpt(this)" style="padding:4px 8px;border:1px solid #fca5a5;border-radius:6px;background:#fee2e2;color:#b91c1c;cursor:pointer;font-size:14px;min-width:30px;min-height:30px">✕</button>
+            </div>
+          </div>
+          <button type="button" onclick="ceAddPollOpt()" style="padding:.5rem 1rem;border:1px solid #d0e4e2;border-radius:8px;background:#f0faf8;color:#2e7d6e;cursor:pointer;font-size:.85rem;margin-bottom:.6rem">+ Přidat možnost</button>
+          <div style="margin-top:.5rem">
+            <label style="font-size:.85rem;color:var(--text);display:flex;align-items:center;gap:.5rem">
+              Typ: <select id="ce-poll-type" style="padding:.4rem .6rem;border:1px solid var(--border);border-radius:6px;font-size:.85rem">
+                <option value="single">Jedna odpověď</option>
+                <option value="checkbox">Více odpovědí</option>
+              </select>
+            </label>
+          </div>
+        </div>
+      </details>
+
+      <!-- Pokročilé nastavení (sbalitelné) -->
+      <details style="margin-bottom:.75rem;border:1px solid var(--border);border-radius:10px;overflow:hidden">
+        <summary style="padding:.75rem;background:#f5f9f8;cursor:pointer;font-size:.85rem;color:var(--muted);user-select:none">⚙️ Pokročilé nastavení</summary>
+        <div style="padding:.75rem;display:grid;grid-template-columns:1fr 1fr;gap:.6rem">
+          <div style="grid-column:1/-1">
+            <label style="font-size:.8rem;color:var(--muted);margin-bottom:2px;display:block">Datum publikace</label>
+            <input type="date" id="ce-publish-date" style="width:100%;padding:.5rem;border:1px solid var(--border);border-radius:8px;font-size:.85rem;box-sizing:border-box">
+          </div>
+          <div>
+            <label style="font-size:.8rem;color:var(--muted);margin-bottom:2px;display:block">ID série</label>
+            <input type="text" id="ce-series-id" placeholder="UUID série (volitelné)" style="width:100%;padding:.5rem;border:1px solid var(--border);border-radius:8px;font-size:.85rem;box-sizing:border-box">
+          </div>
+          <div style="display:flex;gap:.5rem">
+            <div style="flex:1">
+              <label style="font-size:.8rem;color:var(--muted);margin-bottom:2px;display:block">Díl č.</label>
+              <input type="number" id="ce-part-number" value="1" min="1" style="width:100%;padding:.5rem;border:1px solid var(--border);border-radius:8px;font-size:.85rem;box-sizing:border-box">
+            </div>
+            <div style="flex:1">
+              <label style="font-size:.8rem;color:var(--muted);margin-bottom:2px;display:block">Celkem dílů</label>
+              <input type="number" id="ce-series-total" value="1" min="1" style="width:100%;padding:.5rem;border:1px solid var(--border);border-radius:8px;font-size:.85rem;box-sizing:border-box">
+            </div>
+          </div>
+          <div style="grid-column:1/-1">
+            <label style="font-size:.8rem;color:var(--muted);margin-bottom:2px;display:block">Typ obsahu</label>
+            <select id="ce-content-type" style="width:100%;padding:.5rem;border:1px solid var(--border);border-radius:8px;font-size:.85rem;box-sizing:border-box">
+              <option value="auto">Automaticky</option>
+              <option value="article">Článek</option>
+              <option value="poll">Hlasování</option>
+            </select>
+          </div>
+        </div>
+      </details>
+
+      <!-- Submit -->
+      <div style="display:flex;gap:.75rem;flex-wrap:wrap">
+        <button id="ce-submit-btn" onclick="ceSubmitContent()" style="padding:.75rem 2rem;background:linear-gradient(135deg,#2e7d6e,#1a5c50);color:#fff;border:none;border-radius:10px;cursor:pointer;font-weight:700;font-size:1rem;font-family:'DM Sans',sans-serif;min-height:48px">Publikovat</button>
+        <button onclick="ceClearForm()" style="padding:.75rem 1.5rem;background:var(--bg);border:1px solid var(--border);border-radius:10px;cursor:pointer;color:var(--muted);font-size:.9rem;min-height:48px">Vyčistit</button>
+      </div>
+
+      <!-- Status -->
+      <div id="ce-status" style="display:none;margin-top:.75rem;padding:.75rem;border-radius:10px;font-size:.9rem"></div>
+    </div>
+
     <!-- VŠICHNI UŽIVATELÉ -->
     <div class="add-place-card" style="margin-top:1.5rem">
       <h3 style="font-size:.8rem;text-transform:uppercase;letter-spacing:.1em;color:var(--teal-dark);margin-bottom:1rem">📋 Všichni členové</h3>
@@ -3512,53 +3607,7 @@ db.auth.onAuthStateChange(async (event, session) => {
     }
   }
 })();
-</script>
 
-<!-- FOOTER -->
-<footer id="efl-footer" style="background:var(--teal-dark);color:rgba(255,255,255,0.75);text-align:center;padding:1.25rem 1rem;font-size:.78rem;font-family:'DM Sans',sans-serif;line-height:1.8;margin-top:2rem">
-  <div style="max-width:700px;margin:0 auto">
-    <div style="margin-bottom:.3rem">
-      <a href="https://essenceforlife.cz" target="_blank" rel="noopener"
-         style="color:var(--efl);font-weight:500;text-decoration:none;font-size:.85rem">Essence for Life</a>
-      <span style="margin:0 .5rem;opacity:.4">·</span>
-      <span>Skoro 10 let tvoříme cestovatelské zážitky pro menší skupinky</span>
-    </div>
-    <div>
-      <a href="https://essenceforlife.cz/skupinove-cesty/" target="_blank" rel="noopener"
-         style="color:rgba(255,255,255,0.55);text-decoration:none;margin:0 .4rem">Skupinové cesty</a>
-      <span style="opacity:.3">·</span>
-      <a href="https://essenceforlife.cz/kontakt/" target="_blank" rel="noopener"
-         style="color:rgba(255,255,255,0.55);text-decoration:none;margin:0 .4rem">Kontakt</a>
-      <span style="opacity:.3">·</span>
-      <a href="mailto:info@essenceforlife.cz"
-         style="color:rgba(255,255,255,0.55);text-decoration:none;margin:0 .4rem">info@essenceforlife.cz</a>
-    </div>
-  </div>
-</footer>
-
-<!-- MODAL Upravit doporučení -->
-<div id="edit-rec-modal" style="display:none;position:fixed;inset:0;z-index:3000;align-items:center;justify-content:center;background:rgba(0,0,0,.5)">
-  <div style="background:white;border-radius:16px;width:90%;max-width:480px;padding:1.5rem">
-    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:1.25rem">
-      <h3 style="font-family:'Playfair Display',serif;font-size:1.2rem;color:#1A6B6E;font-style:italic;margin:0">Upravit doporučení</h3>
-      <button onclick="closeEditRecModal()" style="background:none;border:none;font-size:1.5rem;cursor:pointer;color:#6B9497">×</button>
-    </div>
-    <div style="margin-bottom:.85rem">
-      <label style="display:block;font-size:.72rem;text-transform:uppercase;letter-spacing:.1em;color:#6B9497;margin-bottom:.4rem">Název místa nebo pobytu</label>
-      <input type="text" id="edit-rec-title" placeholder="Bali Reset Week, Kjóto…" style="width:100%;padding:.7rem .9rem;border:1px solid #E2EFF0;border-radius:10px;font-family:'DM Sans',sans-serif;box-sizing:border-box"/>
-    </div>
-    <div style="margin-bottom:1.25rem">
-      <label style="display:block;font-size:.72rem;text-transform:uppercase;letter-spacing:.1em;color:#6B9497;margin-bottom:.4rem">Tvůj zážitek / popis</label>
-      <textarea id="edit-rec-text" rows="5" placeholder="Popiš místo, zážitek nebo tip…" style="width:100%;padding:.7rem .9rem;border:1px solid #E2EFF0;border-radius:10px;font-family:'DM Sans',sans-serif;resize:vertical;box-sizing:border-box"></textarea>
-    </div>
-    <input type="hidden" id="edit-rec-id"/>
-    <button onclick="saveEditRec()" style="width:100%;padding:.85rem;background:#2A9CA0;color:white;border:none;border-radius:50px;font-family:'DM Sans',sans-serif;font-size:.95rem;font-weight:600;cursor:pointer">
-      Uložit změny →
-    </button>
-  </div>
-</div>
-
-<script>
 // ── DNEŠNÍ DÁVKA INSPIRACE ────────────────────────────────────────────────────
 async function loadDailyFeed() {
   const el = document.getElementById('daily-feed');
@@ -3959,6 +4008,176 @@ function formatTime(ts) {
   } catch(e) { return ''; }
 }
 
+// ── CONTENT EDITOR (Přidat obsah do Inspirace) ─────────────────────────────
+
+function ceFormat(type) {
+  var ta = document.getElementById('ce-body');
+  var start = ta.selectionStart, end = ta.selectionEnd;
+  var sel = ta.value.substring(start, end);
+  var wrap = '';
+  if (type === 'bold') wrap = '<strong>' + sel + '</strong>';
+  else if (type === 'italic') wrap = '<em>' + sel + '</em>';
+  else if (type === 'heading') wrap = '<h3>' + sel + '</h3>';
+  else if (type === 'paragraph') wrap = '<p>' + sel + '</p>';
+  ta.value = ta.value.substring(0, start) + wrap + ta.value.substring(end);
+  ta.focus();
+  ta.selectionStart = ta.selectionEnd = start + wrap.length;
+}
+
+async function ceUploadPhoto(input) {
+  var file = input.files && input.files[0];
+  if (!file) return;
+  var status = document.getElementById('ce-upload-status');
+  status.style.display = 'block';
+  status.style.background = '#f0faf8';
+  status.style.color = '#2e7d6e';
+  status.textContent = 'Nahrávám fotku...';
+  try {
+    var ext = file.name.split('.').pop().toLowerCase();
+    var fname = Date.now() + '_' + Math.random().toString(36).substring(2, 8) + '.' + ext;
+    var { data, error } = await db.storage.from('article-images').upload(fname, file, {
+      cacheControl: '3600',
+      upsert: false
+    });
+    if (error) throw error;
+    var { data: urlData } = db.storage.from('article-images').getPublicUrl(fname);
+    var publicUrl = urlData.publicUrl;
+    var ta = document.getElementById('ce-body');
+    var imgTag = '<img src="' + publicUrl + '" style="max-width:100%;border-radius:8px;margin:8px 0" alt="">';
+    var pos = ta.selectionStart || ta.value.length;
+    ta.value = ta.value.substring(0, pos) + '\n' + imgTag + '\n' + ta.value.substring(pos);
+    status.textContent = 'Fotka nahrána ✓';
+    setTimeout(function() { status.style.display = 'none'; }, 3000);
+  } catch(err) {
+    console.error('ceUploadPhoto error:', err);
+    status.style.background = '#fee2e2';
+    status.style.color = '#b91c1c';
+    status.textContent = 'Chyba uploadu: ' + err.message;
+  }
+  input.value = '';
+}
+
+function ceAddPollOpt() {
+  var container = document.getElementById('ce-poll-options');
+  var row = document.createElement('div');
+  row.style.cssText = 'display:flex;gap:.5rem;margin-bottom:.5rem';
+  row.innerHTML = '<input type="text" placeholder="Možnost..." style="flex:1;padding:.5rem;border:1px solid var(--border);border-radius:8px;font-size:.85rem">'
+    + '<button type="button" onclick="ceRemovePollOpt(this)" style="padding:4px 8px;border:1px solid #fca5a5;border-radius:6px;background:#fee2e2;color:#b91c1c;cursor:pointer;font-size:14px;min-width:30px;min-height:30px">✕</button>';
+  container.appendChild(row);
+}
+
+function ceRemovePollOpt(btn) {
+  var container = document.getElementById('ce-poll-options');
+  if (container.children.length <= 2) {
+    alert('Minimálně 2 možnosti');
+    return;
+  }
+  btn.parentElement.remove();
+}
+
+function ceClearForm() {
+  document.getElementById('ce-title').value = '';
+  document.getElementById('ce-body').value = '';
+  var pollDetails = document.querySelector('#ce-poll-options').closest('details');
+  if (pollDetails) pollDetails.removeAttribute('open');
+  var pollQ = document.getElementById('ce-poll-question');
+  if (pollQ) pollQ.value = '';
+  var container = document.getElementById('ce-poll-options');
+  container.innerHTML = '<div style="display:flex;gap:.5rem;margin-bottom:.5rem"><input type="text" placeholder="Možnost 1" style="flex:1;padding:.5rem;border:1px solid var(--border);border-radius:8px;font-size:.85rem"><button type="button" onclick="ceRemovePollOpt(this)" style="padding:4px 8px;border:1px solid #fca5a5;border-radius:6px;background:#fee2e2;color:#b91c1c;cursor:pointer;font-size:14px;min-width:30px;min-height:30px">✕</button></div>'
+    + '<div style="display:flex;gap:.5rem;margin-bottom:.5rem"><input type="text" placeholder="Možnost 2" style="flex:1;padding:.5rem;border:1px solid var(--border);border-radius:8px;font-size:.85rem"><button type="button" onclick="ceRemovePollOpt(this)" style="padding:4px 8px;border:1px solid #fca5a5;border-radius:6px;background:#fee2e2;color:#b91c1c;cursor:pointer;font-size:14px;min-width:30px;min-height:30px">✕</button></div>';
+  document.getElementById('ce-poll-type').value = 'single';
+  document.getElementById('ce-publish-date').value = '';
+  document.getElementById('ce-series-id').value = '';
+  document.getElementById('ce-part-number').value = '1';
+  document.getElementById('ce-series-total').value = '1';
+  document.getElementById('ce-content-type').value = 'auto';
+  var status = document.getElementById('ce-status');
+  status.style.display = 'none';
+  document.getElementById('ce-submit-btn').textContent = 'Publikovat';
+}
+
+async function ceSubmitContent() {
+  var title = document.getElementById('ce-title').value.trim();
+  var body = document.getElementById('ce-body').value.trim();
+  if (!title) { alert('Zadejte název'); return; }
+
+  var btn = document.getElementById('ce-submit-btn');
+  btn.textContent = 'Publikuji...';
+  btn.disabled = true;
+  var statusEl = document.getElementById('ce-status');
+
+  try {
+    var pollQuestion = null;
+    var pollOptions = null;
+    var pollType = null;
+    var pollDetails = document.querySelector('#ce-poll-options').closest('details');
+    if (pollDetails && pollDetails.open) {
+      var pq = document.getElementById('ce-poll-question');
+      if (pq) pollQuestion = pq.value.trim() || null;
+      if (pollQuestion) {
+        var opts = [];
+        var inputs = document.getElementById('ce-poll-options').querySelectorAll('input[type="text"]');
+        inputs.forEach(function(inp) {
+          var v = inp.value.trim();
+          if (v) opts.push({ label: v });
+        });
+        if (opts.length < 2) { alert('Vyplňte alespoň 2 možnosti hlasování'); btn.textContent = 'Publikovat'; btn.disabled = false; return; }
+        pollOptions = opts;
+        pollType = document.getElementById('ce-poll-type').value;
+      }
+    }
+
+    var ctSelect = document.getElementById('ce-content-type').value;
+    var contentType;
+    if (ctSelect === 'auto') {
+      contentType = (pollQuestion && (!body || body.length < 100)) ? 'poll' : 'article';
+    } else {
+      contentType = ctSelect;
+    }
+
+    var publishDate = document.getElementById('ce-publish-date').value || new Date().toISOString().slice(0, 10);
+    var seriesId = document.getElementById('ce-series-id').value.trim() || null;
+    var partNumber = parseInt(document.getElementById('ce-part-number').value) || 1;
+    var seriesTotal = parseInt(document.getElementById('ce-series-total').value) || 1;
+
+    var payload = {
+      title: title,
+      body: body || null,
+      poll_question: pollQuestion,
+      poll_options: pollOptions,
+      poll_type: pollType,
+      content_type: contentType,
+      publish_date: publishDate,
+      series_id: seriesId,
+      part_number: partNumber,
+      series_total: seriesTotal,
+      vote_count: 0,
+      like_count: 0
+    };
+
+    var { error } = await db.from('articles').insert([payload]);
+    if (error) throw error;
+
+    statusEl.style.display = 'block';
+    statusEl.style.background = '#dcfce7';
+    statusEl.style.color = '#166534';
+    statusEl.textContent = '✓ Publikováno! Obsah se objeví v Inspirace a na hlavní stránce.';
+    ceClearForm();
+    statusEl.style.display = 'block';
+    statusEl.style.background = '#dcfce7';
+    statusEl.style.color = '#166534';
+    statusEl.textContent = '✓ Publikováno! Obsah se objeví v Inspirace a na hlavní stránce.';
+  } catch(err) {
+    console.error('ceSubmitContent error:', err);
+    statusEl.style.display = 'block';
+    statusEl.style.background = '#fee2e2';
+    statusEl.style.color = '#b91c1c';
+    statusEl.textContent = 'Chyba: ' + err.message;
+  }
+  btn.textContent = 'Publikovat';
+  btn.disabled = false;
+}
+
 // ── TAJNÉ EXPEDICE ──────────────────────────────────────────────────────────
 let expeditionsLoaded = false;
 
@@ -4173,6 +4392,50 @@ if (_origLoadAdmin) {
   };
 }
 </script>
+
+<!-- FOOTER -->
+<footer id="efl-footer" style="background:var(--teal-dark);color:rgba(255,255,255,0.75);text-align:center;padding:1.25rem 1rem;font-size:.78rem;font-family:'DM Sans',sans-serif;line-height:1.8;margin-top:2rem">
+  <div style="max-width:700px;margin:0 auto">
+    <div style="margin-bottom:.3rem">
+      <a href="https://essenceforlife.cz" target="_blank" rel="noopener"
+         style="color:var(--efl);font-weight:500;text-decoration:none;font-size:.85rem">Essence for Life</a>
+      <span style="margin:0 .5rem;opacity:.4">·</span>
+      <span>Skoro 10 let tvoříme cestovatelské zážitky pro menší skupinky</span>
+    </div>
+    <div>
+      <a href="https://essenceforlife.cz/skupinove-cesty/" target="_blank" rel="noopener"
+         style="color:rgba(255,255,255,0.55);text-decoration:none;margin:0 .4rem">Skupinové cesty</a>
+      <span style="opacity:.3">·</span>
+      <a href="https://essenceforlife.cz/kontakt/" target="_blank" rel="noopener"
+         style="color:rgba(255,255,255,0.55);text-decoration:none;margin:0 .4rem">Kontakt</a>
+      <span style="opacity:.3">·</span>
+      <a href="mailto:info@essenceforlife.cz"
+         style="color:rgba(255,255,255,0.55);text-decoration:none;margin:0 .4rem">info@essenceforlife.cz</a>
+    </div>
+  </div>
+</footer>
+
+<!-- MODAL Upravit doporučení -->
+<div id="edit-rec-modal" style="display:none;position:fixed;inset:0;z-index:3000;align-items:center;justify-content:center;background:rgba(0,0,0,.5)">
+  <div style="background:white;border-radius:16px;width:90%;max-width:480px;padding:1.5rem">
+    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:1.25rem">
+      <h3 style="font-family:'Playfair Display',serif;font-size:1.2rem;color:#1A6B6E;font-style:italic;margin:0">Upravit doporučení</h3>
+      <button onclick="closeEditRecModal()" style="background:none;border:none;font-size:1.5rem;cursor:pointer;color:#6B9497">×</button>
+    </div>
+    <div style="margin-bottom:.85rem">
+      <label style="display:block;font-size:.72rem;text-transform:uppercase;letter-spacing:.1em;color:#6B9497;margin-bottom:.4rem">Název místa nebo pobytu</label>
+      <input type="text" id="edit-rec-title" placeholder="Bali Reset Week, Kjóto…" style="width:100%;padding:.7rem .9rem;border:1px solid #E2EFF0;border-radius:10px;font-family:'DM Sans',sans-serif;box-sizing:border-box"/>
+    </div>
+    <div style="margin-bottom:1.25rem">
+      <label style="display:block;font-size:.72rem;text-transform:uppercase;letter-spacing:.1em;color:#6B9497;margin-bottom:.4rem">Tvůj zážitek / popis</label>
+      <textarea id="edit-rec-text" rows="5" placeholder="Popiš místo, zážitek nebo tip…" style="width:100%;padding:.7rem .9rem;border:1px solid #E2EFF0;border-radius:10px;font-family:'DM Sans',sans-serif;resize:vertical;box-sizing:border-box"></textarea>
+    </div>
+    <input type="hidden" id="edit-rec-id"/>
+    <button onclick="saveEditRec()" style="width:100%;padding:.85rem;background:#2A9CA0;color:white;border:none;border-radius:50px;font-family:'DM Sans',sans-serif;font-size:.95rem;font-weight:600;cursor:pointer">
+      Uložit změny →
+    </button>
+  </div>
+</div>
 
 </body>
 </html>
