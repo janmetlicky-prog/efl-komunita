@@ -3614,6 +3614,17 @@ db.auth.onAuthStateChange(async (event, session) => {
   }
 })();
 
+// ── DEEP LINK: ?article=<uuid> → otevřít modal s jedním příspěvkem ────────────
+(function() {
+  try {
+    var aid = new URLSearchParams(window.location.search).get('article');
+    if (!aid) return;
+    var run = function() { if (typeof openArticleModal === 'function') openArticleModal(aid); };
+    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', run);
+    else run();
+  } catch(e) { console.warn('[deeplink]', e); }
+})();
+
 // ── DNEŠNÍ DÁVKA INSPIRACE ────────────────────────────────────────────────────
 async function loadDailyFeed() {
   const el = document.getElementById('daily-feed');
@@ -3724,6 +3735,87 @@ let inspLikes = {};
 try { inspVotes = JSON.parse(localStorage.getItem('efl_insp_votes') || '{}'); } catch(e) {}
 try { inspLikes = JSON.parse(localStorage.getItem('efl_insp_likes') || '{}'); } catch(e) {}
 
+// Spočítat hlasy + procenta pro jeden článek (sdíleno feedem i deep-link modalem)
+function computeArticleVotes(a, articleVotes) {
+  articleVotes = articleVotes || [];
+  a.vote_count = articleVotes.length;
+  if (a.poll_options) {
+    var opts = typeof a.poll_options === 'string' ? JSON.parse(a.poll_options) : a.poll_options;
+    if (a.poll_type === 'checkbox') {
+      opts.forEach(function(opt) { opt.votes = 0; });
+      articleVotes.forEach(function(v) {
+        var idx = v.option_idx;
+        if (idx != null && opts[idx]) opts[idx].votes = (opts[idx].votes||0) + 1;
+      });
+      var maxVotes = Math.max(1, articleVotes.length);
+      opts.forEach(function(opt) { opt.pct = Math.round((opt.votes||0) / maxVotes * 100); });
+    } else {
+      opts.forEach(function(opt, i) {
+        opt.votes = articleVotes.filter(function(v) { return v.option_idx === i; }).length;
+      });
+      var totalV = Math.max(1, articleVotes.length);
+      opts.forEach(function(opt) { opt.pct = Math.round((opt.votes||0) / totalV * 100); });
+    }
+    a.poll_options = opts;
+  }
+}
+
+// Deep link: ?article=<uuid> → zobrazit jeden příspěvek v modalu (reuse buildInspCard)
+async function openArticleModal(id) {
+  try {
+    const [artRes, votesRes] = await Promise.all([
+      db.from('articles').select('*').eq('id', id).single(),
+      db.from('article_votes').select('article_id,option_idx').eq('article_id', id)
+    ]);
+    if (artRes.error || !artRes.data) {
+      console.warn('[deeplink] článek nenalezen', id, artRes.error);
+      return;
+    }
+    const a = artRes.data;
+    computeArticleVotes(a, votesRes.data || []);
+
+    // Odstranit případný předchozí modal
+    var old = document.getElementById('article-modal');
+    if (old) old.remove();
+
+    var overlay = document.createElement('div');
+    overlay.id = 'article-modal';
+    overlay.style.cssText = 'position:fixed;inset:0;z-index:9500;background:rgba(0,0,0,.55);overflow-y:auto;padding:2.5rem 1rem;display:flex;align-items:flex-start;justify-content:center';
+    overlay.onclick = function(e) { if (e.target === overlay) closeArticleModal(); };
+
+    var inner = document.createElement('div');
+    inner.style.cssText = 'width:100%;max-width:640px;position:relative';
+
+    var closeBtn = document.createElement('button');
+    closeBtn.textContent = '✕';
+    closeBtn.setAttribute('aria-label', 'Zavřít');
+    closeBtn.onclick = closeArticleModal;
+    closeBtn.style.cssText = 'position:absolute;top:-2rem;right:0;background:none;border:none;color:#fff;font-size:1.5rem;cursor:pointer;line-height:1';
+
+    var card = buildInspCard([a]);
+
+    inner.appendChild(closeBtn);
+    inner.appendChild(card);
+    overlay.appendChild(inner);
+    document.body.appendChild(overlay);
+  } catch(err) {
+    console.error('openArticleModal error:', err);
+  }
+}
+
+function closeArticleModal() {
+  var m = document.getElementById('article-modal');
+  if (m) m.remove();
+  // Vyčistit ?article z URL bez reloadu
+  try {
+    var u = new URL(window.location.href);
+    if (u.searchParams.has('article')) {
+      u.searchParams.delete('article');
+      history.replaceState(null, '', u.pathname + (u.search || '') + u.hash);
+    }
+  } catch(e) {}
+}
+
 async function loadInspiraceSection() {
   if (inspLoaded) return;
   inspLoaded = true;
@@ -3745,28 +3837,7 @@ async function loadInspiraceSection() {
 
     // Spočítat hlasy a procenta pro každý článek
     articles.forEach(a => {
-      const articleVotes = allVotes.filter(v => v.article_id === a.id);
-      a.vote_count = articleVotes.length;
-      if (a.poll_options) {
-        var opts = typeof a.poll_options === 'string' ? JSON.parse(a.poll_options) : a.poll_options;
-        // Počítat hlasy per option
-        if (a.poll_type === 'checkbox') {
-          opts.forEach(function(opt, i) { opt.votes = 0; });
-          articleVotes.forEach(function(v) {
-            var idx = v.option_idx;
-            if (idx != null && opts[idx]) opts[idx].votes = (opts[idx].votes||0) + 1;
-          });
-          var maxVotes = Math.max(1, articleVotes.length);
-          opts.forEach(function(opt) { opt.pct = Math.round((opt.votes||0) / maxVotes * 100); });
-        } else {
-          opts.forEach(function(opt, i) {
-            opt.votes = articleVotes.filter(function(v) { return v.option_idx === i; }).length;
-          });
-          var totalV = Math.max(1, articleVotes.length);
-          opts.forEach(function(opt) { opt.pct = Math.round((opt.votes||0) / totalV * 100); });
-        }
-        a.poll_options = opts;
-      }
+      computeArticleVotes(a, allVotes.filter(v => v.article_id === a.id));
     });
 
     // Group by series_id
@@ -4183,6 +4254,28 @@ function ceClearForm() {
   if (editBanner) editBanner.style.display = 'none';
 }
 
+// Strip HTML tagů → čistý text (pro teaser sdílení)
+function ceStripHtml(html) {
+  var d = document.createElement('div');
+  d.innerHTML = html || '';
+  return (d.textContent || d.innerText || '').replace(/\s+/g, ' ').trim();
+}
+
+// Sdílet příspěvek do WhatsApp (nativní share sheet na mobilu, fallback wa.me na desktopu)
+async function shareToWhatsApp(articleId, title, teaser) {
+  var url = 'https://komunita.essenceforlife.cz/index.html?article=' + articleId;
+  var text = title + '\n\n' + (teaser ? teaser + '\n\n' : '') + 'Zapojte se: ' + url;
+  if (navigator.share) {
+    try {
+      await navigator.share({ text: text });
+    } catch (err) {
+      // uživatel share zrušil — není chyba
+    }
+  } else {
+    window.open('https://wa.me/?text=' + encodeURIComponent(text), '_blank');
+  }
+}
+
 async function ceSubmitContent() {
   var title = document.getElementById('ce-title').value.trim();
   var body = document.getElementById('ce-body').value.trim();
@@ -4241,6 +4334,7 @@ async function ceSubmitContent() {
     };
 
     var editId = document.getElementById('ce-title').dataset.editId;
+    var inserted = null;
     if (editId) {
       // Úprava — nepřepisovat vote_count/like_count
       var { error } = await db.from('articles').update(payload).eq('id', editId);
@@ -4248,11 +4342,14 @@ async function ceSubmitContent() {
     } else {
       payload.vote_count = 0;
       payload.like_count = 0;
-      var { error } = await db.from('articles').insert([payload]);
+      var { data: insData, error } = await db.from('articles').insert([payload]).select().single();
       if (error) throw error;
+      inserted = insData;
     }
 
     var wasEdit = !!editId;
+    // Teaser pro sdílení (poll → otázka; článek → prvních ~100 znaků body bez HTML)
+    var teaser = (contentType === 'poll' || pollQuestion) ? (pollQuestion || '') : ceStripHtml(body).slice(0, 100);
     ceClearForm();
     // Obnovit Inspirace + hlavní stránku
     inspLoaded = false;
@@ -4261,7 +4358,17 @@ async function ceSubmitContent() {
     statusEl.style.display = 'block';
     statusEl.style.background = '#dcfce7';
     statusEl.style.color = '#166534';
-    statusEl.textContent = wasEdit ? '✓ Změny uloženy.' : '✓ Publikováno! Obsah se objeví v Inspirace a na hlavní stránce.';
+    if (wasEdit || !inserted) {
+      statusEl.textContent = wasEdit ? '✓ Změny uloženy.' : '✓ Publikováno! Obsah se objeví v Inspirace a na hlavní stránce.';
+    } else {
+      // Publikováno + nabídnout sdílení do WhatsApp
+      window._ceLastShare = { id: inserted.id, title: title, teaser: teaser };
+      statusEl.innerHTML = '<div style="margin-bottom:.6rem">✓ Publikováno! Obsah se objeví v Inspirace a na hlavní stránce.</div>'
+        + '<button type="button" onclick="shareToWhatsApp(window._ceLastShare.id, window._ceLastShare.title, window._ceLastShare.teaser)" '
+        + 'style="display:inline-flex;align-items:center;gap:.5rem;padding:.6rem 1.1rem;background:#25D366;color:#fff;border:none;border-radius:10px;cursor:pointer;font-weight:700;font-size:.95rem;font-family:\'DM Sans\',sans-serif;min-height:44px">'
+        + '<svg width="18" height="18" viewBox="0 0 24 24" fill="#fff"><path d="M17.5 14.4c-.3-.2-1.7-.9-2-1-.3-.1-.5-.1-.7.2-.2.3-.7 1-.9 1.1-.2.2-.3.2-.6.1-1.7-.9-2.9-1.6-4-3.6-.3-.5.3-.5.8-1.6.1-.2 0-.4 0-.5s-.7-1.6-.9-2.2c-.2-.6-.5-.5-.7-.5h-.6c-.2 0-.5.1-.8.4-.3.3-1 1-1 2.5s1.1 2.9 1.2 3.1c.2.2 2.1 3.3 5.2 4.6 1.9.8 2.7.9 3.6.8.6-.1 1.7-.7 1.9-1.4.2-.7.2-1.2.2-1.4-.1-.1-.3-.2-.6-.3zM12 2a10 10 0 0 0-8.6 15l-1.4 5 5.2-1.4A10 10 0 1 0 12 2z"/></svg>'
+        + 'Sdílet do WhatsApp</button>';
+    }
   } catch(err) {
     console.error('ceSubmitContent error:', err);
     statusEl.style.display = 'block';
