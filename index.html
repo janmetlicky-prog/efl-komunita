@@ -3948,13 +3948,29 @@ function buildInspPartHTML(a, isSeries, visible) {
         '<svg width="14" height="14" viewBox="0 0 16 16" fill="none"><path d="M8 14s-6-3.5-6-8a4 4 0 0 1 6-3.44A4 4 0 0 1 14 6c0 4.5-6 8-6 8z" stroke="currentColor" stroke-width="1.5" fill="none"/></svg>' +
         '<span>' + (a.like_count||0) + ' líbí se</span></button>' +
         (currentUser && currentUser.is_admin ?
-          '<div style="margin-left:auto;display:flex;gap:.4rem">' +
+          '<div style="margin-left:auto;display:flex;gap:.4rem;flex-wrap:wrap">' +
+          '<button onclick="shareInspArticle(\x27' + a.id + '\x27)" style="padding:.35rem .7rem;background:#25D366;border:1px solid #1da851;border-radius:8px;cursor:pointer;font-size:.8rem;color:#fff" title="Sdílet do WhatsApp">📤 Sdílet</button>' +
           '<button onclick="editInspArticle(\x27' + a.id + '\x27)" style="padding:.35rem .7rem;background:var(--bg,#f5f9f8);border:1px solid var(--border,#d0e4e2);border-radius:8px;cursor:pointer;font-size:.8rem" title="Upravit">✏️ Upravit</button>' +
           '<button onclick="deleteInspArticle(\x27' + a.id + '\x27)" style="padding:.35rem .7rem;background:#fee2e2;border:1px solid #fca5a5;border-radius:8px;cursor:pointer;font-size:.8rem;color:#b91c1c" title="Smazat">🗑️ Smazat</button>' +
           '</div>'
         : '') +
       '</div>' +
     '</div>';
+}
+
+// Admin: sdílet existující příspěvek do WhatsApp
+async function shareInspArticle(id) {
+  try {
+    var { data, error } = await db.from('articles').select('title,body,poll_question,content_type').eq('id', id).single();
+    if (error || !data) throw (error || new Error('Článek nenalezen'));
+    var teaser = (data.content_type === 'poll' || data.poll_question)
+      ? (data.poll_question || '')
+      : ceStripHtml(data.body || '').slice(0, 100);
+    shareToWhatsApp(id, data.title || '', teaser);
+  } catch(err) {
+    console.error('shareInspArticle error:', err);
+    alert('Chyba sdílení: ' + err.message);
+  }
 }
 
 // Admin: smazat článek/hlasování z Inspirace
