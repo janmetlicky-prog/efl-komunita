@@ -981,6 +981,12 @@
     <div class="add-place-card" style="margin-top:1.5rem">
       <h3 style="font-size:.8rem;text-transform:uppercase;letter-spacing:.1em;color:#2e7d6e;margin-bottom:1rem">✍️ Přidat obsah do Inspirace</h3>
 
+      <!-- Edit banner (skrytý, ukáže se při úpravě) -->
+      <div id="ce-edit-banner" style="display:none;margin-bottom:.75rem;padding:.6rem .75rem;background:#fef9c3;border:1px solid #fde047;border-radius:8px;font-size:.85rem;color:#854d0e;display:none;align-items:center;justify-content:space-between;gap:.5rem">
+        <span>✏️ Upravujete existující obsah</span>
+        <button type="button" onclick="ceClearForm()" style="padding:.3rem .7rem;background:#fff;border:1px solid #fde047;border-radius:6px;cursor:pointer;font-size:.8rem;color:#854d0e">Zrušit úpravu</button>
+      </div>
+
       <!-- Název -->
       <input type="text" id="ce-title" placeholder="Název článku / hlasování" style="width:100%;padding:.75rem;border:1px solid var(--border);border-radius:10px;font-size:1rem;margin-bottom:.75rem;box-sizing:border-box">
 
@@ -3870,8 +3876,86 @@ function buildInspPartHTML(a, isSeries, visible) {
         '<button class="insp-react-btn' + (inspLikes[a.id] ? ' active' : '') + '" onclick="toggleInspLike(this,\x27' + a.id + '\x27)">' +
         '<svg width="14" height="14" viewBox="0 0 16 16" fill="none"><path d="M8 14s-6-3.5-6-8a4 4 0 0 1 6-3.44A4 4 0 0 1 14 6c0 4.5-6 8-6 8z" stroke="currentColor" stroke-width="1.5" fill="none"/></svg>' +
         '<span>' + (a.like_count||0) + ' líbí se</span></button>' +
+        (currentUser && currentUser.is_admin ?
+          '<div style="margin-left:auto;display:flex;gap:.4rem">' +
+          '<button onclick="editInspArticle(\x27' + a.id + '\x27)" style="padding:.35rem .7rem;background:var(--bg,#f5f9f8);border:1px solid var(--border,#d0e4e2);border-radius:8px;cursor:pointer;font-size:.8rem" title="Upravit">✏️ Upravit</button>' +
+          '<button onclick="deleteInspArticle(\x27' + a.id + '\x27)" style="padding:.35rem .7rem;background:#fee2e2;border:1px solid #fca5a5;border-radius:8px;cursor:pointer;font-size:.8rem;color:#b91c1c" title="Smazat">🗑️ Smazat</button>' +
+          '</div>'
+        : '') +
       '</div>' +
     '</div>';
+}
+
+// Admin: smazat článek/hlasování z Inspirace
+async function deleteInspArticle(id) {
+  if (!currentUser || !currentUser.is_admin) { alert('Nemáte oprávnění.'); return; }
+  if (!confirm('Opravdu smazat tento obsah? Smažou se i všechny hlasy. Akci nelze vrátit.')) return;
+  try {
+    // Nejdřív hlasy (FK), pak článek
+    await db.from('article_votes').delete().eq('article_id', id);
+    var { error } = await db.from('articles').delete().eq('id', id);
+    if (error) throw error;
+    // Obnovit Inspirace + hlavní stránku
+    inspLoaded = false;
+    loadInspiraceSection();
+    if (typeof loadDailyFeed === 'function') loadDailyFeed();
+  } catch(err) {
+    console.error('deleteInspArticle error:', err);
+    alert('Chyba mazání: ' + err.message);
+  }
+}
+
+// Admin: načíst článek do editoru pro úpravu
+async function editInspArticle(id) {
+  if (!currentUser || !currentUser.is_admin) { alert('Nemáte oprávnění.'); return; }
+  try {
+    var { data, error } = await db.from('articles').select('*').eq('id', id).single();
+    if (error) throw error;
+
+    document.getElementById('ce-title').value = data.title || '';
+    document.getElementById('ce-title').dataset.editId = id;
+    document.getElementById('ce-body').value = data.body || '';
+    document.getElementById('ce-publish-date').value = data.publish_date || '';
+    document.getElementById('ce-series-id').value = data.series_id || '';
+    document.getElementById('ce-part-number').value = data.part_number || 1;
+    document.getElementById('ce-series-total').value = data.series_total || 1;
+    document.getElementById('ce-content-type').value = data.content_type || 'auto';
+
+    // Poll pole
+    var pollContainer = document.getElementById('ce-poll-options');
+    var pollDetails = pollContainer.closest('details');
+    var pollQ = document.getElementById('ce-poll-question');
+    if (data.poll_question) {
+      pollQ.value = data.poll_question;
+      var opts = [];
+      try { opts = typeof data.poll_options === 'string' ? JSON.parse(data.poll_options) : (data.poll_options || []); } catch(e) {}
+      if (opts.length) {
+        pollContainer.innerHTML = opts.map(function(o) {
+          return '<div style="display:flex;gap:.5rem;margin-bottom:.5rem">'
+            + '<input type="text" value="' + String(o.label || '').replace(/"/g,'&quot;') + '" placeholder="Možnost..." style="flex:1;padding:.5rem;border:1px solid var(--border);border-radius:8px;font-size:.85rem">'
+            + '<button type="button" onclick="ceRemovePollOpt(this)" style="padding:4px 8px;border:1px solid #fca5a5;border-radius:6px;background:#fee2e2;color:#b91c1c;cursor:pointer;font-size:14px;min-width:30px;min-height:30px">✕</button></div>';
+        }).join('');
+      }
+      document.getElementById('ce-poll-type').value = data.poll_type || 'single';
+      if (pollDetails) pollDetails.setAttribute('open', '');
+    } else {
+      pollQ.value = '';
+      if (pollDetails) pollDetails.removeAttribute('open');
+    }
+
+    document.getElementById('ce-submit-btn').textContent = 'Uložit změny';
+    var banner = document.getElementById('ce-edit-banner');
+    if (banner) banner.style.display = 'flex';
+
+    // Přepnout na admin sekci a odscrollovat k formuláři
+    showSection('admin', document.getElementById('admin-nav-btn'));
+    setTimeout(function() {
+      document.getElementById('ce-title').scrollIntoView({ behavior: 'smooth', block: 'center' });
+    }, 100);
+  } catch(err) {
+    console.error('editInspArticle error:', err);
+    alert('Chyba načtení: ' + err.message);
+  }
 }
 
 function switchSeriesPart(btn, idx, sid) {
@@ -4093,7 +4177,10 @@ function ceClearForm() {
   document.getElementById('ce-content-type').value = 'auto';
   var status = document.getElementById('ce-status');
   status.style.display = 'none';
+  delete document.getElementById('ce-title').dataset.editId;
   document.getElementById('ce-submit-btn').textContent = 'Publikovat';
+  var editBanner = document.getElementById('ce-edit-banner');
+  if (editBanner) editBanner.style.display = 'none';
 }
 
 async function ceSubmitContent() {
@@ -4150,23 +4237,31 @@ async function ceSubmitContent() {
       publish_date: publishDate,
       series_id: seriesId,
       part_number: partNumber,
-      series_total: seriesTotal,
-      vote_count: 0,
-      like_count: 0
+      series_total: seriesTotal
     };
 
-    var { error } = await db.from('articles').insert([payload]);
-    if (error) throw error;
+    var editId = document.getElementById('ce-title').dataset.editId;
+    if (editId) {
+      // Úprava — nepřepisovat vote_count/like_count
+      var { error } = await db.from('articles').update(payload).eq('id', editId);
+      if (error) throw error;
+    } else {
+      payload.vote_count = 0;
+      payload.like_count = 0;
+      var { error } = await db.from('articles').insert([payload]);
+      if (error) throw error;
+    }
 
-    statusEl.style.display = 'block';
-    statusEl.style.background = '#dcfce7';
-    statusEl.style.color = '#166534';
-    statusEl.textContent = '✓ Publikováno! Obsah se objeví v Inspirace a na hlavní stránce.';
+    var wasEdit = !!editId;
     ceClearForm();
+    // Obnovit Inspirace + hlavní stránku
+    inspLoaded = false;
+    if (typeof loadInspiraceSection === 'function') loadInspiraceSection();
+    if (typeof loadDailyFeed === 'function') loadDailyFeed();
     statusEl.style.display = 'block';
     statusEl.style.background = '#dcfce7';
     statusEl.style.color = '#166534';
-    statusEl.textContent = '✓ Publikováno! Obsah se objeví v Inspirace a na hlavní stránce.';
+    statusEl.textContent = wasEdit ? '✓ Změny uloženy.' : '✓ Publikováno! Obsah se objeví v Inspirace a na hlavní stránce.';
   } catch(err) {
     console.error('ceSubmitContent error:', err);
     statusEl.style.display = 'block';
