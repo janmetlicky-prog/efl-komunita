@@ -781,7 +781,7 @@ function closeEbook() {
 }
 
 // ── MAILERLITE PROPOJENÍ ────────────────────────────────────────────────────
-const ML_KEY = 'eyJ0eXAiOiJKV1QiLCJhbGciOiJSUzI1NiJ9.eyJhdWQiOiI0IiwianRpIjoiMzgwZjk2NmY3NGMzZjI1MTRlZGNkNGUyZGZiZGZiMDc3MTE0YzUzYmQxMzljZTBjMDMyMDBjOTg3ZmU2MzRiMGFjZjJkNDNhYTk3NjcyMzEiLCJpYXQiOjE3NzYwMjc5MDYuMzUzODU1LCJuYmYiOjE3NzYwMjc5MDYuMzUzODU4LCJleHAiOjQ5MzE3MDE1MDYuMzQ5NTUzLCJzdWIiOiI4MTI2NDkiLCJzY29wZXMiOltdfQ.GRwq_mYR3iwzrgFeWwD1lKq_IcGrzq8nSeSPhoY2GnvknIssA8lDru7ZqBi3B-T2JzfbT6UO7iA18q5MhrTzVmCmvaxDuRSya-yo2JY15gnZA_Qtw02mgLk8YFZM1KQR6j0ZVst7K-c2kdzj0wMzyPCitUC8QM1NR6L6z_JNJZDm81lvlnktqhGQu1KYYpE3SUa2giE_kKq6gQIP2fmabPyZ33hFJX7BnHDW4hKGzcGZ6wcVYBbbndkiZGEZzJLI3AnfUhPSIGe7_r6-5aZKtR1GbWyzN4HPY7Jqat1tZpzIvqwW1YLjmxQwy08j50jDjzsSpOniYmqfHXhx3CWzhwyVNz5bqmCFqkRhy6JVctX2vsk8r-WYt6UNgEQzHXi599VqI7v5HHUdLD0b6HS_8oyWjNUYe_tAFbbjQYiQt0u6CmMeyHbjAAnAzH1Ql_C4xRnBFgdI6fO51h6PGs-ptPHxUsLWRURmfSIWtn6qNORoF_vYaVXRuzdGYdSgT09AUV_OTwvlZkZKi41D8-L6XCdyKy4qWak5Mwf9dPzI9ljIhFcUxjoJXWnKykirJEyn9ZXV-bmun--T3tIxvnCN889QT2R1rspSBC3ojGugZnEG29sipUdaYGBCzGN7ALF4s0cadtBnzrEFI_vPL4usfUZEA37VRyybXTg6wU7dRpY';
+const ML_KEY = ''; // odstraněno – klíč nesmí být ve frontendu
 const ML_GROUP_KLIENTI = '183932696541529328';
 const ML_GROUP_KOMUNITA = '114101246009280377';
 
@@ -826,7 +826,7 @@ async function addToMailerLite(email, name, verified) {
 }
 
 // ── RESEND NOTIFIKACE ───────────────────────────────────────────────────────
-const RESEND_KEY = 're_PNq3NswJ_FGxUAioR6BWL9Vzsm9CCy9gx';
+const RESEND_KEY = ''; // odstraněno – klíč nesmí být ve frontendu
 const ADMIN_EMAILS = ['adela@essenceforlife.cz', 'honza@essenceforlife.cz', 'darja@essenceforlife.cz'];
 
 async function sendMilestoneNotification(intent, count) {
